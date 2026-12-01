@@ -36,4 +36,5 @@ public class Transaction {
     public String toString() {
         return id + " | " + category + " | " + amount + " | " + date;
     }
+
 }

@@ -2,6 +2,7 @@ package com.finance.service;
 
 import com.finance.model.Transaction;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,18 @@ public class TransactionService {
     public List<Transaction> sortByAmountDesc(List<Transaction> transactions) {
         return transactions.stream()
                 .sorted(Comparator.comparing(Transaction::getAmount).reversed())
+                .collect(Collectors.toList());
+    }
+    // filtruje transakcje w podanym zakresie dat oraz od minimalnej kwoty
+    public List<Transaction> filterByDateAndMinAmount(
+            List<Transaction> transactions,
+            LocalDate from,
+            LocalDate to,
+            BigDecimal minAmount
+    ) {
+        return transactions.stream()
+                .filter(t -> !t.getDate().isBefore(from) && !t.getDate().isAfter(to))
+                .filter(t -> t.getAmount().compareTo(minAmount) >= 0)
                 .collect(Collectors.toList());
     }
 }

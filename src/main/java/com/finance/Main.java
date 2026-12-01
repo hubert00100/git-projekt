@@ -53,6 +53,16 @@ public class Main {
             System.out.println("Sumy wg kategorii: " + sums);
             System.out.println("Posortowane malejąco wg kwoty:");
             sorted.forEach(System.out::println);
+
+            // filtrowanie transakcji w zakresie dat i od minimalnej kwoty
+            List<Transaction> filtered = service.filterByDateAndMinAmount(
+                    loaded,
+                    LocalDate.of(2026, 3, 1),
+                    LocalDate.of(2026, 3, 2),
+                    new BigDecimal("50.00")
+            );
+            System.out.println("Przefiltrowane (2026-03-01..2026-03-02, >= 50.00):");
+            filtered.forEach(System.out::println);
         } catch (IOException e) {
             // obsługa błędu wejścia-wyjścia podczas pracy z plikiem
             System.out.println("Błąd operacji na pliku: " + e.getMessage());
