@@ -1,5 +1,6 @@
 package com.finance;
 
+import com.finance.exception.InvalidTransactionDataException;
 import com.finance.model.Transaction;
 import com.finance.service.TransactionService;
 import java.io.IOException;
@@ -9,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -33,16 +36,8 @@ public class Main {
                     .collect(Collectors.toList());
             Files.write(filePath, lines, StandardCharsets.UTF_8);
 
-            // odczyt linii z pliku i odtworzenie obiektów Transaction
-            List<Transaction> loaded = Files.lines(filePath, StandardCharsets.UTF_8)
-                    .map(line -> line.split(";"))
-                    .map(parts -> new Transaction(
-                            parts[0],
-                            parts[1],
-                            new BigDecimal(parts[2]),
-                            LocalDate.parse(parts[3])
-                    ))
-                    .collect(Collectors.toList());
+            // bezpieczny odczyt linii z pliku z własnym wyjątkiem domenowym
+            List<Transaction> loaded = readTransactions(filePath);
 
             // analiza odczytanych transakcji przez serwis
             TransactionService service = new TransactionService();
@@ -67,5 +62,37 @@ public class Main {
             // obsługa błędu wejścia-wyjścia podczas pracy z plikiem
             System.out.println("Błąd operacji na pliku: " + e.getMessage());
         }
+    }
+
+    // parsuje linie z pliku i rzuca InvalidTransactionDataException przy błędnym wpisie
+    private static List<Transaction> readTransactions(Path filePath) throws IOException {
+        List<Transaction> result = new ArrayList<>();
+        List<String> lines = Files.readAllLines(filePath, StandardCharsets.UTF_8);
+
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i).trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+
+            String[] parts = line.split(";");
+            if (parts.length != 4) {
+                throw new InvalidTransactionDataException(
+                        "Niepoprawna liczba kolumn w wierszu " + (i + 1) + ": " + line
+                );
+            }
+
+            try {
+                BigDecimal amount = new BigDecimal(parts[2].trim());
+                LocalDate date = LocalDate.parse(parts[3].trim());
+                result.add(new Transaction(parts[0].trim(), parts[1].trim(), amount, date));
+            } catch (NumberFormatException | DateTimeParseException e) {
+                throw new InvalidTransactionDataException(
+                        "Błąd formatu kwoty lub daty w wierszu " + (i + 1) + ": " + line,
+                        e
+                );
+            }
+        }
+        return result;
     }
 }
