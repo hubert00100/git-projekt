@@ -1,5 +1,7 @@
 package com.finance;
 
+import com.finance.dto.CategorySummaryDto;
+import com.finance.dto.MonthlySummaryDto;
 import com.finance.exception.InvalidTransactionDataException;
 import com.finance.model.Account;
 import com.finance.model.CategoryBudget;
@@ -52,11 +54,19 @@ public class Main {
             Map<YearMonth, BigDecimal> monthlySums = service.sumByMonth(loaded);
             List<Transaction> sorted = service.sortByAmountDesc(loaded);
 
+            List<CategorySummaryDto> categoryDtos = sums.entrySet().stream()
+                    .map(entry -> new CategorySummaryDto(entry.getKey(), entry.getValue()))
+                    .collect(Collectors.toList());
+
+            List<MonthlySummaryDto> monthlyDtos = monthlySums.entrySet().stream()
+                    .map(entry -> new MonthlySummaryDto(entry.getKey(), entry.getValue()))
+                    .collect(Collectors.toList());
+
             System.out.println("Konto: " + mainAccount);
             System.out.println("Konfiguracja raportu: " + reportConfig);
             System.out.println("Budżety: " + budgets);
-            System.out.println("Sumy wg kategorii: " + sums);
-            System.out.println("Sumy wg miesięcy: " + monthlySums);
+            System.out.println("DTO podsumowań wg kategorii: " + categoryDtos);
+            System.out.println("DTO podsumowań miesięcznych: " + monthlyDtos);
             System.out.println("Posortowane malejąco wg kwoty:");
             sorted.forEach(System.out::println);
 
