@@ -7,6 +7,10 @@ import com.finance.model.Account;
 import com.finance.model.CategoryBudget;
 import com.finance.model.Transaction;
 import com.finance.model.UserReportConfig;
+import com.finance.repository.AccountRepository;
+import com.finance.repository.InMemoryAccountRepository;
+import com.finance.repository.InMemoryTransactionRepository;
+import com.finance.repository.TransactionRepository;
 import com.finance.service.TransactionService;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -25,7 +29,10 @@ import java.util.stream.Collectors;
 
 public class Main {
     public static void main(String[] args) {
+        AccountRepository accountRepository = new InMemoryAccountRepository();
         Account mainAccount = new Account("ACC-1", "Konto główne", new BigDecimal("1500.00"));
+        accountRepository.save(mainAccount);
+
         UserReportConfig reportConfig = new UserReportConfig("Hubert", YearMonth.of(2026, 3), true);
         List<CategoryBudget> budgets = Arrays.asList(
                 new CategoryBudget("FOOD", new BigDecimal("400.00")),
@@ -48,11 +55,14 @@ public class Main {
             Files.write(filePath, lines, StandardCharsets.UTF_8);
 
             List<Transaction> loaded = readTransactions(filePath);
+            TransactionRepository transactionRepository = new InMemoryTransactionRepository();
+            transactionRepository.saveAll(loaded);
+            List<Transaction> storedTransactions = transactionRepository.findAll();
 
             TransactionService service = new TransactionService();
-            Map<String, BigDecimal> sums = service.sumByCategory(loaded);
-            Map<YearMonth, BigDecimal> monthlySums = service.sumByMonth(loaded);
-            List<Transaction> sorted = service.sortByAmountDesc(loaded);
+            Map<String, BigDecimal> sums = service.sumByCategory(storedTransactions);
+            Map<YearMonth, BigDecimal> monthlySums = service.sumByMonth(storedTransactions);
+            List<Transaction> sorted = service.sortByAmountDesc(storedTransactions);
 
             List<CategorySummaryDto> categoryDtos = sums.entrySet().stream()
                     .map(entry -> new CategorySummaryDto(entry.getKey(), entry.getValue()))
@@ -62,7 +72,7 @@ public class Main {
                     .map(entry -> new MonthlySummaryDto(entry.getKey(), entry.getValue()))
                     .collect(Collectors.toList());
 
-            System.out.println("Konto: " + mainAccount);
+            System.out.println("Konto: " + accountRepository.findById("ACC-1").orElse(mainAccount));
             System.out.println("Konfiguracja raportu: " + reportConfig);
             System.out.println("Budżety: " + budgets);
             System.out.println("DTO podsumowań wg kategorii: " + categoryDtos);
@@ -71,7 +81,7 @@ public class Main {
             sorted.forEach(System.out::println);
 
             List<Transaction> filtered = service.filterByDateAndMinAmount(
-                    loaded,
+                    storedTransactions,
                     LocalDate.of(2026, 3, 1),
                     LocalDate.of(2026, 3, 2),
                     new BigDecimal("50.00")
