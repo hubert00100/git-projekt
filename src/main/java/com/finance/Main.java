@@ -1,33 +1,53 @@
 package com.finance;
 
 import com.finance.model.Transaction;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 public class Main {
     public static void main(String[] args) {
-        // przykładowa lista transakcji
+        // przykładowa lista transakcji do zapisu i odczytu
         List<Transaction> transactions = Arrays.asList(
                 new Transaction("T1", "FOOD", new BigDecimal("45.50"), LocalDate.of(2026, 3, 1)),
                 new Transaction("T2", "BILLS", new BigDecimal("210.00"), LocalDate.of(2026, 3, 2)),
                 new Transaction("T3", "FOOD", new BigDecimal("32.00"), LocalDate.of(2026, 3, 3))
         );
 
-        // filtrowanie transakcji z kategorii FOOD i mapowanie na kwoty
-        List<BigDecimal> foodAmounts = transactions.stream()
-                .filter(t -> "FOOD".equals(t.getCategory()))
-                .map(Transaction::getAmount)
-                .collect(Collectors.toList());
+        // ścieżka pliku tekstowego z transakcjami
+        Path filePath = Paths.get("transactions.txt");
 
-        // zliczanie liczby transakcji w każdej kategorii
-        Map<String, Long> countByCategory = transactions.stream()
-                .collect(Collectors.groupingBy(Transaction::getCategory, Collectors.counting()));
+        try {
+            // zamiana transakcji na linie tekstowe i zapis do pliku
+            List<String> lines = transactions.stream()
+                    .map(t -> t.getId() + ";" + t.getCategory() + ";" + t.getAmount() + ";" + t.getDate())
+                    .collect(Collectors.toList());
+            Files.write(filePath, lines, StandardCharsets.UTF_8);
 
-        System.out.println("Kwoty FOOD: " + foodAmounts);
-        System.out.println("Liczba wg kategorii: " + countByCategory);
+            // odczyt linii z pliku i odtworzenie obiektów Transaction
+            List<Transaction> loaded = Files.lines(filePath, StandardCharsets.UTF_8)
+                    .map(line -> line.split(";"))
+                    .map(parts -> new Transaction(
+                            parts[0],
+                            parts[1],
+                            new BigDecimal(parts[2]),
+                            LocalDate.parse(parts[3])
+                    ))
+                    .collect(Collectors.toList());
+
+            // podgląd odczytanych transakcji z pliku
+            System.out.println("Odczytano z pliku:");
+            loaded.forEach(System.out::println);
+        } catch (IOException e) {
+            // obsługa błędu wejścia-wyjścia podczas pracy z plikiem
+            System.out.println("Błąd operacji na pliku: " + e.getMessage());
+        }
     }
 }
