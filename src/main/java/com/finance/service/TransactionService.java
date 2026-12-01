@@ -3,6 +3,7 @@ package com.finance.service;
 import com.finance.model.Transaction;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -36,5 +37,13 @@ public class TransactionService {
                 .filter(t -> !t.getDate().isBefore(from) && !t.getDate().isAfter(to))
                 .filter(t -> t.getAmount().compareTo(minAmount) >= 0)
                 .collect(Collectors.toList());
+    }
+    // sumuje kwoty transakcji w podziale na miesiące
+    public Map<YearMonth, BigDecimal> sumByMonth(List<Transaction> transactions) {
+        return transactions.stream()
+                .collect(Collectors.groupingBy(
+                        t -> YearMonth.from(t.getDate()),
+                        Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)
+                ));
     }
 }
