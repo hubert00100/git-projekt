@@ -1,6 +1,8 @@
 package com.finance;
 
 import com.finance.exception.InvalidTransactionDataException;
+import com.finance.model.Account;
+import com.finance.model.CategoryBudget;
 import com.finance.model.Transaction;
 import com.finance.service.TransactionService;
 import java.io.IOException;
@@ -19,6 +21,13 @@ import java.util.stream.Collectors;
 
 public class Main {
     public static void main(String[] args) {
+        // przykładowe konto i budżety kategorii
+        Account mainAccount = new Account("ACC-1", "Konto główne", new BigDecimal("1500.00"));
+        List<CategoryBudget> budgets = Arrays.asList(
+                new CategoryBudget("FOOD", new BigDecimal("400.00")),
+                new CategoryBudget("BILLS", new BigDecimal("600.00"))
+        );
+
         // przykładowa lista transakcji do zapisu, odczytu i analizy
         List<Transaction> transactions = Arrays.asList(
                 new Transaction("T1", "FOOD", new BigDecimal("45.50"), LocalDate.of(2026, 3, 1)),
@@ -26,8 +35,9 @@ public class Main {
                 new Transaction("T3", "FOOD", new BigDecimal("32.00"), LocalDate.of(2026, 3, 3))
         );
 
-        // ścieżka pliku tekstowego z transakcjami
+        // ścieżki plików wejściowego i raportu podsumowującego
         Path filePath = Paths.get("transactions.txt");
+        Path reportPath = Paths.get("summary-report.txt");
 
         try {
             // zamiana transakcji na linie tekstowe i zapis do pliku
@@ -45,6 +55,8 @@ public class Main {
             List<Transaction> sorted = service.sortByAmountDesc(loaded);
 
             // podgląd wyników analizy w konsoli
+            System.out.println("Konto: " + mainAccount);
+            System.out.println("Budżety: " + budgets);
             System.out.println("Sumy wg kategorii: " + sums);
             System.out.println("Posortowane malejąco wg kwoty:");
             sorted.forEach(System.out::println);
@@ -58,6 +70,9 @@ public class Main {
             );
             System.out.println("Przefiltrowane (2026-03-01..2026-03-02, >= 50.00):");
             filtered.forEach(System.out::println);
+
+            // zapis raportu podsumowującego do pliku tekstowego
+            writeSummaryReport(reportPath, sums);
         } catch (IOException e) {
             // obsługa błędu wejścia-wyjścia podczas pracy z plikiem
             System.out.println("Błąd operacji na pliku: " + e.getMessage());
@@ -94,5 +109,13 @@ public class Main {
             }
         }
         return result;
+    }
+
+    // zapisuje podsumowanie kategorii do pliku tekstowego
+    private static void writeSummaryReport(Path reportPath, Map<String, BigDecimal> sums) throws IOException {
+        List<String> reportLines = new ArrayList<>();
+        reportLines.add("RAPORT PODSUMOWUJĄCY WG KATEGORII");
+        sums.forEach((category, amount) -> reportLines.add(category + ": " + amount));
+        Files.write(reportPath, reportLines, StandardCharsets.UTF_8);
     }
 }
