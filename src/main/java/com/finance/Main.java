@@ -1,6 +1,7 @@
 package com.finance;
 
 import com.finance.model.Transaction;
+import com.finance.service.TransactionService;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -10,11 +11,12 @@ import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class Main {
     public static void main(String[] args) {
-        // przykładowa lista transakcji do zapisu i odczytu
+        // przykładowa lista transakcji do zapisu, odczytu i analizy
         List<Transaction> transactions = Arrays.asList(
                 new Transaction("T1", "FOOD", new BigDecimal("45.50"), LocalDate.of(2026, 3, 1)),
                 new Transaction("T2", "BILLS", new BigDecimal("210.00"), LocalDate.of(2026, 3, 2)),
@@ -42,9 +44,15 @@ public class Main {
                     ))
                     .collect(Collectors.toList());
 
-            // podgląd odczytanych transakcji z pliku
-            System.out.println("Odczytano z pliku:");
-            loaded.forEach(System.out::println);
+            // analiza odczytanych transakcji przez serwis
+            TransactionService service = new TransactionService();
+            Map<String, BigDecimal> sums = service.sumByCategory(loaded);
+            List<Transaction> sorted = service.sortByAmountDesc(loaded);
+
+            // podgląd wyników analizy w konsoli
+            System.out.println("Sumy wg kategorii: " + sums);
+            System.out.println("Posortowane malejąco wg kwoty:");
+            sorted.forEach(System.out::println);
         } catch (IOException e) {
             // obsługa błędu wejścia-wyjścia podczas pracy z plikiem
             System.out.println("Błąd operacji na pliku: " + e.getMessage());
